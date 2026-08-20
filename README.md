@@ -51,7 +51,7 @@ edge-vision/
 │   └── output.h                #   FpsMeter + JSON + GUI 绘制
 ├── src/                        # 实现（对应各模块）
 ├── scripts/                    # 构建 / 模型下载脚本
-├── models/                     # 模型文件（`.onnx` 等，不入库）
+├── models/                     # 模型目录（不入库；由 download_model.py 从 ModelScope 获取）
 ├── docs/                       # 文档
 │   ├── architecture.md         #   架构说明
 │   ├── build-windows.md        #   Windows 构建
@@ -68,16 +68,23 @@ edge-vision/
 
 ### 1. 下载模型
 
-接入真实 YOLO 模型时把权重/ONNX 放到 `models/`（模型加载由 `Detector::load` 按类型处理）：
+> **注意：本仓库仅含源码，不含模型二进制**（`models/*.onnx`、`*.pt`、`*.gguf` 均不入库）。
+> 模型权重按项目规则一律从 **ModelScope（模搭社区，modelscope.cn）** 获取，不使用 HuggingFace / GitHub 直链。
+> 下载后放在 `models/` 目录（模型加载由 `Detector::load` 按类型处理）。
 
 ```bash
-# 方式 A：使用模型下载脚本（推荐，自动落到 models/ 目录）
-./scripts/fetch_models.sh   # 占位骨架，URL 待检测后端确定后填写
+# 方式 A（推荐）：使用模型下载脚本 —— 从 ModelScope 下载官方 .pt 并自动导出 ONNX
+python scripts/download_model.py --model yolo8n    # YOLOv8n（默认推荐）
+python scripts/download_model.py --model yolo5s    # 备选 YOLOv5s
+python scripts/download_model.py --list            # 查看全部可下载模型
 
-# 方式 B：手动下载（YOLOv8n ONNX 官方发布）
-mkdir -p models
-curl -L -o models/yolov8n.onnx \
-  https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.onnx
+# 方式 B：手动获取
+#   1) 从 ModelScope 下载官方权重：
+#      https://modelscope.cn/models/ultralytics/YOLOv8  （yolov8n.pt）
+#      https://modelscope.cn/models/ultralytics/yolov5  （yolov5s.pt）
+#   2) 本机导出 ONNX（需 ultralytics）：
+#      python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx', dynamic=True)"
+#   3) 把生成的 yolov8n.onnx 与类别文件（coco80.names）放入 models/
 ```
 
 ### 2. 构建（以 Linux x86_64 为例）
@@ -209,6 +216,6 @@ python app.py
 
 - **许可证**：本项目代码采用 [MIT License](LICENSE)
 - **第三方开源技术清单与致敬**：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)（OpenCV / Qt-PySide6 / onnxruntime / llama.cpp / ultralytics 等，含模型独立许可说明）
-- **重要**：内置模型权重（YOLOv8n: AGPL-3.0、MiniCPM-V: Apache-2.0）遵循各自许可；模型一律从 ModelScope（modelscope.cn）获取，不使用 HuggingFace
+- **重要**：本项目使用的模型权重（YOLOv8n: AGPL-3.0、MiniCPM-V: Apache-2.0）遵循各自许可；模型一律从 ModelScope（modelscope.cn）获取，不使用 HuggingFace
 - GitHub 仓库仅包含**源码**，不含编译产物 / 发布包（exe/zip/msi）与模型二进制；
   模型请运行 `python scripts/download_model.py --model yolo8n` 获取
