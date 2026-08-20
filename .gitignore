@@ -1,0 +1,21 @@
+# Build & runtime
+build/
+dist/
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.zip
+*.msi
+
+# Models (fetched, not committed)
+models/*.onnx
+models/*.pt
+models/*.gguf
+
+# Local env
+opencv-src/
+opencv-install/
+releases/
+backup/
+.agent-teams/

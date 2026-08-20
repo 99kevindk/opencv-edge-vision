@@ -1,0 +1,5 @@
+# opencv_edge_vision GUI (PySide6) 依赖
+PySide6>=6.5
+opencv-python>=4.8
+numpy>=1.24
+onnxruntime>=1.15

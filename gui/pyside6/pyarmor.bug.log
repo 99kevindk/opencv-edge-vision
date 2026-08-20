@@ -1,0 +1,12 @@
+[BUG]: --pack must be an executable file, specfile, "onefile" or "onedir"
+
+## Command Line
+C:\Users\k\miniconda3\Scripts\pyarmor gen --obf-code 0 --pack pyinstaller --onefile --windowed --exclude-module torch --exclude-module matplotlib --exclude-module PIL --exclude-module scipy --exclude-module pandas --name opencv_edge_vision_gui --distpath E:\AI-Itemes\YOLO\OpenCV\releases\v1.2.1\work\pack_dist --workpath E:\AI-Itemes\YOLO\OpenCV\releases\v1.2.1\work\pack_build -O E:\AI-Itemes\YOLO\OpenCV\releases\v1.2.1\work\pack_out app.py captioner.py detector.py widgets.py worker.py
+
+## Environments
+Python 3.14.6
+Pyarmor 9.2.6 (trial), 000000, non-profits
+Platform windows.x86_64
+Native windows.amd64
+Home C:\Users\k\.pyarmor
+

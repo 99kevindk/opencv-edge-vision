@@ -1,0 +1,29 @@
+MIT License
+
+Copyright (c) 2026 YOLOVision
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+重要说明 / IMPORTANT:
+本项目代码采用 MIT 许可，但内置/引用的深度学习模型权重与第三方组件
+遵循其各自的许可证（见 THIRD_PARTY_NOTICES.md）：
+- YOLOv8n / YOLOv5 模型权重：AGPL-3.0（ultralytics）
+- MiniCPM-V 系列模型：Apache-2.0（OpenBMB / ModelBest）
+- 分发含模型权重时请遵守相应许可（如提供源码获取渠道 / 注明出处）

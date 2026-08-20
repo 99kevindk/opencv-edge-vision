@@ -1,0 +1,8 @@
+# 本机实测配置文件
+source=E:\AI-Itemes\YOLO\OpenCV\edge-vision\tests\media\bus.avi
+mode=detect
+model_path=E:\AI-Itemes\YOLO\OpenCV\edge-vision\models\yolov8n.onnx
+classes_path=E:\AI-Itemes\YOLO\OpenCV\edge-vision\models\coco80.names
+conf=0.3
+input_size=640
+max_frames=3
