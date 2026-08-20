@@ -46,9 +46,27 @@ def time_str() -> str:
     return datetime.now().strftime("%Y%m%d_%H%M%S")
 
 # 默认模型/类别路径：指向项目 models/（gui/pyside6/ 向上两级）
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_MODEL = str(_PROJECT_ROOT / "models" / "yolov8n.onnx")
-DEFAULT_CLASSES = str(_PROJECT_ROOT / "models" / "coco80.names")
+def _find_base_dir():
+    """定位资源根目录：打包 exe 用 exe 所在目录；源码用项目根。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent.parent
+
+
+_PROJECT_ROOT = _find_base_dir()
+
+
+def _find_default_paths():
+    """默认模型/类别路径：发布包布局 models/ 与 bin/ 同级（或 exe 旁）。"""
+    for base in (_PROJECT_ROOT, _PROJECT_ROOT.parent):
+        m = base / "models" / "yolov8n.onnx"
+        c = base / "models" / "coco80.names"
+        if m.is_file() and c.is_file():
+            return str(m), str(c)
+    return "", ""
+
+
+DEFAULT_MODEL, DEFAULT_CLASSES = _find_default_paths()
 
 
 def _load_config() -> dict:
@@ -279,6 +297,7 @@ class MainWindow(QMainWindow):
         self._cap_sig.caption_error.connect(self._on_caption_error)
         self._caption_timer = QTimer(self)
         self._caption_timer.timeout.connect(self._caption_now)
+        self._refresh_caption_state()   # 初始化解说可用状态（无模型时禁用解说，识别不受影响）
 
     def _make_slider(self, lo: int, hi: int, val: int, fmt: str, scale: float):
         slider = QSlider(Qt.Horizontal)
@@ -530,11 +549,31 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # 智能解说（VLM）
     # ------------------------------------------------------------------
+    def _refresh_caption_state(self) -> bool:
+        """按解说模型可用性更新解说 UI（基础版无模型时禁用解说，视频识别不受影响）。"""
+        try:
+            cap = Captioner()
+            ok = cap.ready()
+        except Exception as e:  # noqa: BLE001
+            ok = False
+            cap = None
+        self._captioner = cap if ok else None
+        self.caption_check.setEnabled(ok)
+        self.caption_now_btn.setEnabled(ok)
+        if not ok:
+            self.caption_pause_btn.setEnabled(False)
+            self._caption_timer.stop()
+            self.caption_view.setPlaceholderText(
+                "智能解说不可用：未找到解说模型（基础版不含 VLM）。\n"
+                "视频识别/检测/边缘功能不受影响，可正常使用；\n"
+                "如需智能解说请使用解说版发布包，或将 VLM 模型放入 vlm/ 目录。")
+        return ok
+
     def _ensure_captioner(self) -> bool:
         if self._captioner is None:
-            self._captioner = Captioner()
+            return self._refresh_caption_state()
         if not self._captioner.ready():
-            self.statusBar().showMessage("解说不可用: " + self._captioner.status())
+            self._refresh_caption_state()
             return False
         return True
 
@@ -736,11 +775,67 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+def _install_crash_log() -> None:
+    """全局异常钩子：未捕获异常写入 exe/脚本旁的 crash.log（诊断 windowed 闪退）。"""
+    base = os.path.dirname(os.path.abspath(
+        sys.executable if getattr(sys, "frozen", False) else __file__))
+    log = os.path.join(base, "crash.log")
+
+    def write(etype, evalue, tb):
+        try:
+            import traceback
+            with open(log, "a", encoding="utf-8") as f:
+                f.write("\n==== " + datetime.now().strftime("%Y-%m-%d %H:%M:%S") + " ====\n")
+                f.write("".join(traceback.format_exception(etype, evalue, tb)))
+        except Exception:  # noqa: BLE001
+            pass
+
+    sys.excepthook = write
+    try:
+        threading.excepthook = lambda args: write(args.exc_type, args.exc_value, args.exc_traceback)
+    except AttributeError:
+        pass
+
+
 def main() -> int:
+    _install_crash_log()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     win = MainWindow()
     win.show()
+
+    # ---- 自动化测试钩子（仅 OEV_AUTOTEST_CAPTION=1 时生效；用于打包调试/回归） ----
+    if os.environ.get("OEV_AUTOTEST_CAPTION") == "1":
+        from PySide6.QtCore import QTimer
+
+        def autotest() -> None:
+            win.model_edit.setText(os.environ.get("OEV_MODEL", DEFAULT_MODEL))
+            win.classes_edit.setText(os.environ.get("OEV_CLASSES", DEFAULT_CLASSES))
+            win.src_edit.setText(os.environ.get("OEV_SRC",
+                                               r"E:\AI-Itemes\YOLO\OpenCV\edge-vision\tests\media\bus.avi"))
+            win.mode_combo.setCurrentText("detect")
+            win._on_start()
+            QTimer.singleShot(5000, lambda: (
+                print("AUTOTEST has_frame:", win._last_frame is not None, flush=True),
+                win._caption_now(),
+                print("AUTOTEST caption_now called", flush=True),
+            ))
+            def finish() -> None:
+                try:
+                    with open(os.environ.get("OEV_RESULT_FILE",
+                                             os.path.join(os.path.dirname(sys.executable), "autotest_result.txt")),
+                              "w", encoding="utf-8") as f:
+                        f.write("has_frame=" + str(win._last_frame is not None) + "\n")
+                        f.write("captioner_ready=" + str(bool(win._captioner and win._captioner.ready())) + "\n")
+                        f.write("caption_view=" + win.caption_view.toPlainText()[:500] + "\n")
+                        f.write("status=" + win.statusBar().currentMessage() + "\n")
+                except Exception as e:  # noqa: BLE001
+                    pass
+                app.quit()
+
+            QTimer.singleShot(45000, finish)
+
+        QTimer.singleShot(800, autotest)
     return app.exec()
 
 

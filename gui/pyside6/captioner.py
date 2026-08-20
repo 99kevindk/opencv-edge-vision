@@ -11,17 +11,55 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 
 import cv2
 
-# ---------------- 默认路径（可被 GUI 覆盖） ----------------
-DEFAULT_CLI = r"E:\AI-Itemes\Mage-VL\runtime\llama-mtmd-cli.exe"
-DEFAULT_MODEL_DIR = r"E:\AI-Itemes\Mage-VL\models\minicpm-v"
-DEFAULT_MODEL = os.path.join(DEFAULT_MODEL_DIR, "MiniCPM-V-4_6-Q4_K_M.gguf")
-DEFAULT_MMPROJ = os.path.join(DEFAULT_MODEL_DIR, "mmproj-model-f16.gguf")
+# ---------------- 默认路径（智能查找，可按环境变量覆盖） ----------------
+# 查找优先级：
+#   1) 环境变量 OEV_CAPTION_CLI / OEV_CAPTION_MODEL / OEV_CAPTION_MMPROJ
+#   2) 发布包布局 vlm/ 目录（exe 在 <根>/bin/，vlm 在 <根>/vlm/；或 exe 旁 vlm/）
+#   3) 源码布局：项目根 vlm/（gui/pyside6 向上两级）
+#   4) 兜底：本机 Mage-VL 开发路径（仅开发机）
+_MAGE_VL_CLI = r"E:\AI-Itemes\Mage-VL\runtime\llama-mtmd-cli.exe"
+_MAGE_VL_MODEL = r"E:\AI-Itemes\Mage-VL\models\minicpm-v\MiniCPM-V-4_6-Q4_K_M.gguf"
+_MAGE_VL_MMPROJ = r"E:\AI-Itemes\Mage-VL\models\minicpm-v\mmproj-model-f16.gguf"
+
+
+def _find_vlm_paths():
+    """定位 VLM 解说运行时三元组 (cli, model, mmproj)；找不到返回 (None,None,None)。"""
+    # 1) 环境变量
+    cli_env = os.environ.get("OEV_CAPTION_CLI", "")
+    model_env = os.environ.get("OEV_CAPTION_MODEL", "")
+    mmproj_env = os.environ.get("OEV_CAPTION_MMPROJ", "")
+    if cli_env and model_env and mmproj_env:
+        return cli_env, model_env, mmproj_env
+    # 2) 3) 目录查找（发布包 vlm/ 或源码项目根 vlm/）
+    base = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        base,                                   # gui/pyside6（源码）
+        os.path.join(base, "..", ".."),         # 项目根
+        os.path.dirname(os.path.abspath(sys.executable)),   # exe 目录
+        os.path.join(os.path.dirname(os.path.abspath(sys.executable)), ".."),  # exe 上级（bin -> 根）
+        os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "vlm"),
+    ]
+    for cand in candidates:
+        v = os.path.normpath(os.path.join(cand, "vlm"))
+        cli = os.path.join(v, "llama-mtmd-cli.exe")
+        model = os.path.join(v, "MiniCPM-V-4_6-Q4_K_M.gguf")
+        mmproj = os.path.join(v, "mmproj-model-f16.gguf")
+        if os.path.isfile(cli) and os.path.isfile(model) and os.path.isfile(mmproj):
+            return cli, model, mmproj
+    # 4) 兜底：本机 Mage-VL（开发机）
+    if os.path.isfile(_MAGE_VL_CLI) and os.path.isfile(_MAGE_VL_MODEL) and os.path.isfile(_MAGE_VL_MMPROJ):
+        return _MAGE_VL_CLI, _MAGE_VL_MODEL, _MAGE_VL_MMPROJ
+    return None, None, None
+
+
+DEFAULT_CLI, DEFAULT_MODEL, DEFAULT_MMPROJ = _find_vlm_paths()
 
 DEFAULT_PROMPT = (
     "请用中文简要描述这张图片中的场景、主要物体、人物活动和环境，"
@@ -104,12 +142,12 @@ class Captioner:
 
     def missing(self) -> list[str]:
         m: list[str] = []
-        if not os.path.isfile(self.cli):
-            m.append(f"CLI 不存在: {self.cli}")
-        if not os.path.isfile(self.model):
-            m.append(f"模型不存在: {self.model}")
-        if not os.path.isfile(self.mmproj):
-            m.append(f"mmproj 不存在: {self.mmproj}")
+        if not self.cli or not os.path.isfile(self.cli):
+            m.append("解说 CLI 未找到（请放置 vlm/ 目录或设置 OEV_CAPTION_CLI）")
+        if not self.model or not os.path.isfile(self.model):
+            m.append("解说模型未找到（请放置 vlm/MiniCPM-V-4_6-Q4_K_M.gguf）")
+        if not self.mmproj or not os.path.isfile(self.mmproj):
+            m.append("mmproj 未找到（请放置 vlm/mmproj-model-f16.gguf）")
         return m
 
     def ready(self) -> bool:

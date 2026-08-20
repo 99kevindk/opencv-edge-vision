@@ -1,21 +1,35 @@
-# Build & runtime
+# Build directories
 build/
-dist/
+build-*/
+cmake-build-*/
+out/
+*.user
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.vcxproj*
+CMakeSettings.json
+
+# Runtime artifacts
+bin/
+logs/
+*.log
+
+# Models (large binaries are fetched, not committed)
+models/*.weights
+models/*.onnx
+models/*.bin
+models/*.xml
+models/*.engine
+models/*.pt
+!models/README.md
+
+# Python / misc
 __pycache__/
 *.pyc
-*.exe
-*.dll
-*.zip
-*.msi
-
-# Models (fetched, not committed)
-models/*.onnx
-models/*.pt
-models/*.gguf
-
-# Local env
-opencv-src/
-opencv-install/
-releases/
-backup/
-.agent-teams/
+# PyInstaller 打包产物
+dist/
+build/
+*.spec

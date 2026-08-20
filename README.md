@@ -68,7 +68,7 @@ edge-vision/
 
 ### 1. 下载模型
 
-> **注意：本仓库仅含源码，不含模型二进制**（`models/*.onnx`、`*.pt`、`*.gguf` 均不入库）。
+> **注意：仓库仅含源码，不含模型二进制**（`models/*.onnx`、`*.pt`、`*.gguf` 均不入库）。
 > 模型权重按项目规则一律从 **ModelScope（模搭社区，modelscope.cn）** 获取，不使用 HuggingFace / GitHub 直链。
 > 下载后放在 `models/` 目录（模型加载由 `Detector::load` 按类型处理）。
 
